@@ -1,220 +1,231 @@
-import puppeteer, { Browser, Page, BrowserContext } from 'puppeteer';
-import { BrowserConfig } from './types';
+import puppeteer, {
+	type Browser,
+	type BrowserContext,
+	type Page,
+} from "puppeteer";
+import type { BrowserConfig } from "./types";
 
 export class BrowserAutomation {
-  private browser: Browser | null = null;
-  private page: Page | null = null;
-  private context: BrowserContext | null = null;
-  private config: BrowserConfig;
-  private isRecording: boolean = false;
+	private browser: Browser | null = null;
+	private page: Page | null = null;
+	private context: BrowserContext | null = null;
+	private config: BrowserConfig;
+	private isRecording: boolean = false;
 
-  constructor(config: BrowserConfig = {}) {
-    this.config = {
-      headless: true,
-      viewport: { width: 1920, height: 1080 },
-      timeout: 30000,
-      incognito: false,
-      enableRecording: false,
-      ...config,
-    };
-  }
+	constructor(config: BrowserConfig = {}) {
+		this.config = {
+			headless: true,
+			viewport: { width: 1920, height: 1080 },
+			timeout: 30000,
+			incognito: false,
+			enableRecording: false,
+			...config,
+		};
+	}
 
-  async initialize(): Promise<void> {
-    console.log('🌐 Launching browser...');
-    
-    const launchArgs = [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-web-security',
-      '--disable-features=VizDisplayCompositor',
-    ];
+	async initialize(): Promise<void> {
+		console.log("🌐 Launching browser...");
 
-    this.browser = await puppeteer.launch({
-      headless: this.config.headless,
-      args: launchArgs,
-      executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    });
+		const launchArgs = [
+			"--no-sandbox",
+			"--disable-setuid-sandbox",
+			"--disable-dev-shm-usage",
+			"--disable-web-security",
+			"--disable-features=VizDisplayCompositor",
+		];
 
-    // Create incognito context if requested
-    if (this.config.incognito) {
-      console.log('🕵️ Creating incognito context...');
-      this.context = await this.browser.createBrowserContext();
-      this.page = await this.context.newPage();
-    } else {
-      this.page = await this.browser.newPage();
-    }
-    
-    if (this.config.viewport) {
-      await this.page.setViewport(this.config.viewport);
-    }
-    
-    if (this.config.userAgent) {
-      await this.page.setUserAgent(this.config.userAgent);
-    }
+		this.browser = await puppeteer.launch({
+			headless: this.config.headless,
+			args: launchArgs,
+			executablePath:
+				"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+		});
 
-    if (this.config.timeout) {
-      this.page.setDefaultTimeout(this.config.timeout);
-    }
+		// Create incognito context if requested
+		if (this.config.incognito) {
+			console.log("🕵️ Creating incognito context...");
+			this.context = await this.browser.createBrowserContext();
+			this.page = await this.context.newPage();
+		} else {
+			this.page = await this.browser.newPage();
+		}
 
-    // Start recording if enabled
-    if (this.config.enableRecording) {
-      await this.startRecording();
-    }
+		if (this.config.viewport) {
+			await this.page.setViewport(this.config.viewport);
+		}
 
-    console.log('✅ Browser initialized successfully');
-  }
+		if (this.config.userAgent) {
+			await this.page.setUserAgent(this.config.userAgent);
+		}
 
-  async startRecording(outputPath?: string): Promise<void> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+		if (this.config.timeout) {
+			this.page.setDefaultTimeout(this.config.timeout);
+		}
 
-    if (this.isRecording) {
-      console.log('📹 Recording is already in progress');
-      return;
-    }
+		// Start recording if enabled
+		if (this.config.enableRecording) {
+			await this.startRecording();
+		}
 
-    try {
-      const recordingPath = outputPath || `./recording-${Date.now()}.webm`;
-      
-      // Start screen recording using CDP (Chrome DevTools Protocol)
-      const client = await this.page.target().createCDPSession();
-      
-      await client.send('Page.startScreencast', {
-        format: 'png',
-        quality: 90,
-        maxWidth: this.config.viewport?.width || 1920,
-        maxHeight: this.config.viewport?.height || 1080,
-      });
+		console.log("✅ Browser initialized successfully");
+	}
 
-      this.isRecording = true;
-      console.log(`📹 Started recording to: ${recordingPath}`);
-      
-      // Note: For full video recording, you would need additional tools like ffmpeg
-      // This implementation provides screenshot-based recording
-      
-    } catch (error) {
-      console.error('❌ Failed to start recording:', error);
-      throw error;
-    }
-  }
+	async startRecording(outputPath?: string): Promise<void> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
 
-  async stopRecording(): Promise<void> {
-    if (!this.page || !this.isRecording) {
-      console.log('📹 No recording in progress');
-      return;
-    }
+		if (this.isRecording) {
+			console.log("📹 Recording is already in progress");
+			return;
+		}
 
-    try {
-      const client = await this.page.target().createCDPSession();
-      await client.send('Page.stopScreencast');
-      
-      this.isRecording = false;
-      console.log('🛑 Recording stopped');
-      
-    } catch (error) {
-      // Silently handle recording stop errors as they're common during cleanup
-      console.log('📹 Recording stopped (cleanup)');
-      this.isRecording = false;
-    }
-  }
+		try {
+			const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+			const recordingPath = outputPath || `./video-e2e/recording-${timestamp}.webm`;
 
-  async navigateTo(url: string): Promise<void> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+			// Start screen recording using CDP (Chrome DevTools Protocol)
+			const client = await this.page.target().createCDPSession();
 
-    console.log(`🔗 Navigating to: ${url}`);
-    await this.page.goto(url, { waitUntil: 'networkidle2' });
-  }
+			await client.send("Page.startScreencast", {
+				format: "png",
+				quality: 90,
+				maxWidth: this.config.viewport?.width || 1920,
+				maxHeight: this.config.viewport?.height || 1080,
+			});
 
-  async waitForSelector(selector: string, timeout?: number): Promise<void> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+			this.isRecording = true;
+			console.log(`📹 Started recording to: ${recordingPath}`);
 
-    await this.page.waitForSelector(selector, { timeout });
-  }
+			// Note: For full video recording, you would need additional tools like ffmpeg
+			// This implementation provides screenshot-based recording
+		} catch (error) {
+			console.error("❌ Failed to start recording:", error);
+			throw error;
+		}
+	}
 
-  async click(selector: string): Promise<void> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+	async stopRecording(): Promise<void> {
+		if (!this.page || !this.isRecording) {
+			console.log("📹 No recording in progress");
+			return;
+		}
 
-    await this.page.click(selector);
-  }
+		try {
+			const client = await this.page.target().createCDPSession();
+			await client.send("Page.stopScreencast");
 
-  async type(selector: string, text: string): Promise<void> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+			this.isRecording = false;
+			console.log("🛑 Recording stopped");
+		} catch (_error) {
+			// Silently handle recording stop errors as they're common during cleanup
+			console.log("📹 Recording stopped (cleanup)");
+			this.isRecording = false;
+		}
+	}
 
-    await this.page.type(selector, text);
-  }
+	async navigateTo(url: string): Promise<void> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
 
-  async getText(selector: string): Promise<string> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+		console.log(`🔗 Navigating to: ${url}`);
+		await this.page.goto(url, { waitUntil: "networkidle2" });
+	}
 
-    const element = await this.page.$(selector);
-    if (!element) {
-      throw new Error(`Element not found: ${selector}`);
-    }
+	async waitForSelector(selector: string, timeout?: number): Promise<void> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
 
-    const text = await this.page.evaluate(el => el.textContent, element);
-    return text || '';
-  }
+		await this.page.waitForSelector(selector, { timeout });
+	}
 
-  async screenshot(path?: string): Promise<Buffer> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+	async click(selector: string): Promise<void> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
 
-    const screenshot = await this.page.screenshot({ 
-      path,
-      fullPage: true,
-      type: 'png'
-    });
-    
-    if (path) {
-      console.log(`📸 Screenshot saved to: ${path}`);
-    }
-    
-    return screenshot as Buffer;
-  }
+		await this.page.click(selector);
+	}
 
-  async evaluate<T>(fn: () => T): Promise<T> {
-    if (!this.page) {
-      throw new Error('Browser not initialized. Call initialize() first.');
-    }
+	async type(selector: string, text: string): Promise<void> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
 
-    return await this.page.evaluate(fn);
-  }
+		await this.page.type(selector, text);
+	}
 
-  getPage(): Page | null {
-    return this.page;
-  }
+	async getText(selector: string): Promise<string> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
 
-  async close(): Promise<void> {
-    // Stop recording if in progress
-    if (this.isRecording) {
-      await this.stopRecording();
-    }
+		const element = await this.page.$(selector);
+		if (!element) {
+			throw new Error(`Element not found: ${selector}`);
+		}
 
-    if (this.context) {
-      console.log('🔒 Closing incognito context...');
-      await this.context.close();
-      this.context = null;
-    }
+		const text = await this.page.evaluate((el) => el.textContent, element);
+		return text || "";
+	}
 
-    if (this.browser) {
-      console.log('🔒 Closing browser...');
-      await this.browser.close();
-      this.browser = null;
-      this.page = null;
-      console.log('✅ Browser closed');
-    }
-  }
+	async screenshot(path?: string): Promise<Buffer> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
+
+		// If no path provided, create one in video-e2e folder
+		let screenshotPath = path;
+		if (!screenshotPath) {
+			const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+			screenshotPath = `./video-e2e/screenshot-${timestamp}.png`;
+		}
+
+		const screenshot = await this.page.screenshot({
+			path: screenshotPath,
+			fullPage: true,
+			type: "png",
+		});
+
+		if (screenshotPath) {
+			console.log(`📸 Screenshot saved to: ${screenshotPath}`);
+		}
+
+		return screenshot as Buffer;
+	}
+
+	async evaluate<T>(fn: () => T): Promise<T> {
+		if (!this.page) {
+			throw new Error("Browser not initialized. Call initialize() first.");
+		}
+
+		return await this.page.evaluate(fn);
+	}
+
+	getPage(): Page | null {
+		return this.page;
+	}
+
+	async close(): Promise<void> {
+		// Stop recording if in progress
+		if (this.isRecording) {
+			await this.stopRecording();
+		}
+
+		if (this.context) {
+			console.log("🔒 Closing incognito context...");
+			await this.context.close();
+			this.context = null;
+		}
+
+		if (this.browser) {
+			console.log("🔒 Closing browser...");
+			await this.browser.close();
+			this.browser = null;
+			this.page = null;
+			console.log("✅ Browser closed");
+		}
+	}
 }

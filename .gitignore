@@ -36,6 +36,11 @@ Thumbs.db
 *.csv
 *.json.log
 
+# E2E test videos and screenshots
+video-e2e/*.png
+video-e2e/*.webm
+video-e2e/*.mp4
+
 # Puppeteer
 .local-chromium/
 

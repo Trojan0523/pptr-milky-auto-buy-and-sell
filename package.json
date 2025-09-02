@@ -1,24 +1,34 @@
 {
-  "name": "milky-idle",
-  "version": "1.0.0",
-  "description": "Automation scripts project with TypeScript, Rspack, and Puppeteer",
-  "main": "dist/index.js",
-  "scripts": {
-    "build": "rspack build",
-    "dev": "rspack build --watch",
-    "start": "node dist/index.js",
-    "dev:start": "npm run build && npm run start",
-    "clean": "rm -rf dist"
-  },
-  "keywords": ["automation", "puppeteer", "typescript", "rspack"],
-  "author": "",
-  "license": "MIT",
-  "devDependencies": {
-    "@rspack/cli": "^0.7.5",
-    "@types/node": "^20.14.0",
-    "typescript": "^5.4.5"
-  },
-  "dependencies": {
-    "puppeteer": "^22.15.0"
-  }
+	"name": "milky-idle",
+	"version": "1.0.0",
+	"description": "Automation scripts project with TypeScript, Rspack, and Puppeteer",
+	"main": "dist/index.js",
+	"scripts": {
+		"build": "rspack build",
+		"dev": "rspack build --watch",
+		"start": "node dist/index.js",
+		"dev:start": "npm run build && npm run start",
+		"clean": "rm -rf dist",
+		"lint": "biome check .",
+		"lint:fix": "biome check --write .",
+		"format": "biome format --write .",
+		"type-check": "tsc --noEmit"
+	},
+	"keywords": [
+		"automation",
+		"puppeteer",
+		"typescript",
+		"rspack"
+	],
+	"author": "",
+	"license": "MIT",
+	"devDependencies": {
+		"@biomejs/biome": "^2.2.2",
+		"@rspack/cli": "^0.7.5",
+		"@types/node": "^20.14.0",
+		"typescript": "^5.4.5"
+	},
+	"dependencies": {
+		"puppeteer": "^22.15.0"
+	}
 }

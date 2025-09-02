@@ -3,6 +3,7 @@
 import { AutomationRunner } from "./automation/runner";
 import { ExampleScript } from "./scripts/example";
 import { MilkywayScript } from "./scripts/milkyway";
+import { LoginScript } from "./scripts/login";
 
 async function main() {
 	console.log("🥛 Milky Idle - Automation Scripts Runner");
@@ -14,6 +15,7 @@ async function main() {
 		// Register scripts
 		runner.registerScript("example", new ExampleScript());
 		runner.registerScript("milkyway", new MilkywayScript());
+		runner.registerScript("login", new LoginScript());
 
 		// Get script name from command line arguments
 		const scriptName = process.argv[2] || "milkyway";
